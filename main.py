@@ -25,8 +25,8 @@ def load_system_prompt() -> str:
             return f.read().strip()
 
     except Exception as e:
-        print(f"⚠️ Erreur chargement system prompt : {e}")
-        return "Tu es un assistant utile avec tools."
+        print(f"Error loading system prompt: {e}")
+        return "Tu es un agent utile avec des outils."
 
 
 # =========================================================
@@ -80,7 +80,7 @@ def run():
     # BUILD MESSAGES
     messages = build_messages(system_prompt, user_input)
 
-    print("\n🧠 Agent en cours...\n")
+    print("\nAgent en cours...\n")
 
     # RUN AGENT LOOP
     response = run_agent(client, messages)

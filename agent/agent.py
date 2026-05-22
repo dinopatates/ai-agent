@@ -1,64 +1,95 @@
 # agent/agent.py
 
-from typing import List, Dict, Optional
+import json
+import os
+from typing import List, Dict
 
+MEMORY_FILE = "memory.json"
+
+
+# =========================================================
+# MEMORY
+# =========================================================
+
+def load_memory() -> List[Dict]:
+    if not os.path.exists(MEMORY_FILE):
+        return []
+
+    try:
+        with open(MEMORY_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except:
+        return []
+
+
+def save_memory(memory: List[Dict]):
+    with open(MEMORY_FILE, "w", encoding="utf-8") as f:
+        json.dump(memory, f, indent=2, ensure_ascii=False)
+
+
+def update_memory(messages: List[Dict]):
+    filtered = [
+        m for m in messages
+        if m["role"] in ["user", "assistant"]
+    ]
+
+    save_memory(filtered[-10:])  # limite mémoire
+
+
+# =========================================================
+# FORMAT MEMORY (IMPORTANT)
+# =========================================================
+
+def format_memory(memory: List[Dict]) -> str:
+    text = ""
+
+    for m in memory:
+        role = m["role"]
+        content = m["content"]
+
+        text += f"{role.upper()} : {content}\n"
+
+    return text
+
+
+# =========================================================
+# BUILD MESSAGES (FIX ICI 🔥)
+# =========================================================
 
 def build_messages(system_prompt: str, user_prompt: str) -> List[Dict]:
-    """
-    Construit la liste des messages pour le modèle.
 
-    Args:
-        system_prompt (str): instructions globales de l'agent
-        user_prompt (str): demande utilisateur
+    memory = load_memory()
 
-    Returns:
-        List[Dict]: messages format OpenAI/Mistral
-    """
-
-    return [
+    messages = [
         {
             "role": "system",
-            "content": system_prompt
-        },
-        {
-            "role": "user",
-            "content": user_prompt
+            "content": system_prompt + "\n\nTu as accès à l'historique de conversation. Utilise-le si nécessaire."
         }
     ]
 
+    # 🔥 injection mémoire COMPRÉHENSIBLE
+    if memory:
+        messages.append({
+            "role": "system",
+            "content": f"Historique de conversation :\n\n{format_memory(memory)}"
+        })
 
-# =========================================================
-# OPTIONNEL (mais recommandé)
-# =========================================================
-
-def add_assistant_message(messages: List[Dict], content: str) -> None:
-    """
-    Ajoute une réponse assistant à l'historique
-    """
     messages.append({
-        "role": "assistant",
-        "content": content
+        "role": "user",
+        "content": user_prompt
     })
 
+    return messages
 
-def add_tool_message(messages: List[Dict], name: str, content: str, tool_call_id: str) -> None:
-    """
-    Ajoute une réponse de tool dans la conversation
-    """
+
+# =========================================================
+# HELPERS
+# =========================================================
+
+def add_tool_message(messages: List[Dict], name: str, content: str, tool_call_id: str):
     messages.append({
         "role": "tool",
         "name": name,
         "content": content,
         "tool_call_id": tool_call_id
-    })
-
-
-def add_user_message(messages: List[Dict], content: str) -> None:
-    """
-    Permet d'ajouter dynamiquement un nouveau message utilisateur
-    (utile si tu ajoutes mémoire conversationnelle plus tard)
-    """
-    messages.append({
-        "role": "user",
-        "content": content
     })
